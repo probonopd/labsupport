@@ -115,4 +115,5 @@ const cs_protocol cs_proto_keylab_essential = {
     {"midi|midi1|mid|midiin|midiout", "daw|midi2|dawin|dawout", NULL, NULL},
     {CS_ROLE_KEYS | CS_ROLE_CONTROLS | CS_ROLE_DISPLAY, 0, 0, 0},
     NULL, NULL, text, NULL, pad_light,
+    0, 0, "Keep the default Analog Lab map of the unit.", NULL, NULL,
 };

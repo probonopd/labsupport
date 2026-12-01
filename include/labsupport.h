@@ -103,6 +103,7 @@ typedef enum {
     CS_BTN_SELECT6, CS_BTN_SELECT7, CS_BTN_SELECT8, CS_BTN_SELECT9,
     CS_BTN_PLAY, CS_BTN_STOP, CS_BTN_RECORD, CS_BTN_LOOP, CS_BTN_REWIND, CS_BTN_FORWARD,
     CS_BTN_BACK, CS_BTN_OK,
+    CS_BTN_TAP,                         /* tap tempo */
     CS_BTN_COUNT
 } cs_button;
 
@@ -118,12 +119,50 @@ typedef struct cs_decoder {
     int enc_dir;
     int64_t enc_ms;
     int enc_ticks;
+    int hui_zone;   /* the zone a HUI transport message selected last, -1 none */
 } cs_decoder;
 
 void cs_decoder_init(cs_decoder *d, const cs_model *m);
 
 /* The control a channel message from the control port stands for. */
 cs_event cs_decode(cs_decoder *d, int status, int d1, int d2, int64_t now_ms);
+
+/* --------------------------------------------------------- transport ---- */
+
+/* 1 when the port of model M with this name carries the transport buttons as
+ * messages of their own, to be decoded with cs_decode_transport and never
+ * played (the MiniLab 3 has no transport buttons on its controls port; its
+ * Shift + pad functions use the "MCU/HUI" cable), else 0. */
+int cs_transport_port(const cs_model *m, const char *port_name);
+
+/* The transport button a channel message from such a port stands for, as a
+ * CS_EV_BUTTON with a CS_BTN_PLAY, STOP, RECORD, LOOP, REWIND or FORWARD index
+ * and value 1 down, 0 up; CS_EV_SWALLOWED for the selection half of a HUI
+ * button and CS_EV_NONE for anything else. Both Mackie Control (notes) and
+ * HUI (zone and port controllers) are understood, as the device announces
+ * which one it speaks only inside the unit. */
+cs_event cs_decode_transport(cs_decoder *d, int status, int d1, int d2);
+
+/* The transport button a complete system exclusive message from the controls
+ * port stands for (MIDI Machine Control: F0 7F <device> 06 <command> F7) as a
+ * CS_EV_BUTTON with value 1 (MMC has no release), or CS_EV_NONE. Only the
+ * models whose buttons send MMC (the first generation KeyLab) give an event. */
+cs_event cs_decode_mmc(const cs_model *m, const uint8_t *msg, size_t len);
+
+/* The lamp of a transport button (CS_BTN_PLAY, STOP, RECORD, LOOP) in 0..127
+ * per channel; 0 when the device has no such lamp to write. */
+size_t cs_button_light(const cs_model *m, int button, int r, int g, int b, uint8_t *buf, size_t cap);
+
+/* ------------------------------------------------------------- modes ---- */
+
+/* What the user must do for the device to speak the mode the library drives,
+ * in plain words, or NULL when nothing is needed. */
+const char *cs_mode_hint(const cs_model *m);
+
+/* 1 when a control message can only come from another mode of the device than
+ * the one the library drives (MiniLab 3: the Arturia or a User program), so
+ * the application can tell the user to switch; 0 when it says nothing. */
+int cs_other_mode(const cs_model *m, int status, int d1, int d2);
 
 /* ------------------------------------------------------------ output ---- */
 

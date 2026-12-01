@@ -180,4 +180,5 @@ const cs_protocol cs_proto_keylab_essential_mk3 = {
     {"midi", "dinthru", "mcu/hui", "alv"},
     {CS_ROLE_KEYS | CS_ROLE_CONTROLS | CS_ROLE_DISPLAY, 0, 0, 0},
     connect, disconnect, text, value, pad_light,
+    0, 0, NULL, NULL, NULL,
 };

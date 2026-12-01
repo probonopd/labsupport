@@ -12,7 +12,8 @@ public enum Button {
     SOFT1, SOFT2, SOFT3, SOFT4, SOFT5, SOFT6, SOFT7, SOFT8,
     SELECT1, SELECT2, SELECT3, SELECT4, SELECT5, SELECT6, SELECT7, SELECT8, SELECT9,
     PLAY, STOP, RECORD, LOOP, REWIND, FORWARD,
-    BACK, OK;
+    BACK, OK,
+    TAP;
 
     public int code() {
         return ordinal() + 1;

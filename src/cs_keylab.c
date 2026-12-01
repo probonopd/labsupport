@@ -129,4 +129,5 @@ const cs_protocol cs_proto_keylab = {
     {"midi|midi1", NULL, NULL, NULL},
     {CS_ROLE_KEYS | CS_ROLE_CONTROLS | CS_ROLE_DISPLAY, 0, 0, 0},
     connect, NULL, text, NULL, pad_light,
+    0, 1, NULL, NULL, NULL,
 };

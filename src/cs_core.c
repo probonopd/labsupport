@@ -122,6 +122,7 @@ void cs_decoder_init(cs_decoder *d, const cs_model *m)
     memset(d, 0, sizeof *d);
     d->model = m;
     d->enc_ms = -1000000000LL;
+    d->hui_zone = -1;
 }
 
 static cs_event event(cs_event_kind kind, int index, int value, int delta)
@@ -201,6 +202,114 @@ cs_event cs_decode(cs_decoder *d, int status, int d1, int d2, int64_t now_ms)
         }
     }
     return event(CS_EV_NONE, 0, 0, 0);
+}
+
+/* --------------------------------------------------------- transport ---- */
+
+int cs_transport_port(const cs_model *m, const char *port_name)
+{
+    char n[128];
+    size_t end;
+    if (m == NULL || find(port_name, &end) != m) {
+        return 0;
+    }
+    normalize(port_name, n, sizeof n);
+    const char *suffix = n + end;
+    const cs_protocol *p = cs_protocol_of(m->family);
+    for (int i = 0; *suffix != '\0' && i < CS_MAX_PORTS; i++) {
+        if (listed(p->port_suffixes[i], suffix)) {
+            return (p->transport_ports >> i) & 1u ? 1 : 0;
+        }
+    }
+    return 0;
+}
+
+static cs_event button(int index, int down)
+{
+    return event(CS_EV_BUTTON, index, down, 0);
+}
+
+/* Mackie Control: the transport keys are notes on channel 1, velocity 127 down
+ * and 0 (or a note off) up. */
+static int mcu_button(int note)
+{
+    switch (note) {
+    case 0x5B: return CS_BTN_REWIND;
+    case 0x5C: return CS_BTN_FORWARD;
+    case 0x5D: return CS_BTN_STOP;
+    case 0x5E: return CS_BTN_PLAY;
+    case 0x5F: return CS_BTN_RECORD;
+    case 0x56: return CS_BTN_LOOP; /* "Cycle" */
+    default: return 0;
+    }
+}
+
+/* HUI: CC 0F selects a zone, then CC 2F carries a port with bit 6 set while
+ * the button is down. */
+static int hui_button(int zone, int port)
+{
+    if (zone == 0x0E) {
+        switch (port) {
+        case 1: return CS_BTN_REWIND;
+        case 2: return CS_BTN_FORWARD;
+        case 3: return CS_BTN_STOP;
+        case 4: return CS_BTN_PLAY;
+        case 5: return CS_BTN_RECORD;
+        default: return 0;
+        }
+    }
+    return zone == 0x0F && port == 3 ? CS_BTN_LOOP : 0;
+}
+
+cs_event cs_decode_transport(cs_decoder *d, int status, int d1, int d2)
+{
+    int type = status & 0xF0;
+    if ((status & 0x0F) != 0) {
+        return event(CS_EV_NONE, 0, 0, 0);
+    }
+    if (type == 0x90 || type == 0x80) {
+        int b = mcu_button(d1);
+        return b != 0 ? button(b, type == 0x90 && d2 != 0) : event(CS_EV_NONE, 0, 0, 0);
+    }
+    if (type == 0xB0 && d1 == 0x0F) {
+        d->hui_zone = d2;
+        return event(CS_EV_SWALLOWED, 0, d2, 0);
+    }
+    if (type == 0xB0 && d1 == 0x2F) {
+        int b = hui_button(d->hui_zone, d2 & 0x0F);
+        return b != 0 ? button(b, (d2 & 0x40) != 0) : event(CS_EV_SWALLOWED, 0, d2, 0);
+    }
+    return event(CS_EV_NONE, 0, 0, 0);
+}
+
+cs_event cs_decode_mmc(const cs_model *m, const uint8_t *msg, size_t len)
+{
+    if (m == NULL || !cs_protocol_of(m->family)->mmc || len != 6 || msg[0] != 0xF0 || msg[1] != 0x7F
+        || msg[3] != 0x06 || msg[5] != 0xF7) {
+        return event(CS_EV_NONE, 0, 0, 0);
+    }
+    switch (msg[4]) {
+    case 0x01: return button(CS_BTN_STOP, 1);
+    case 0x02:
+    case 0x03: return button(CS_BTN_PLAY, 1);
+    case 0x04: return button(CS_BTN_FORWARD, 1);
+    case 0x05: return button(CS_BTN_REWIND, 1);
+    case 0x06: return button(CS_BTN_RECORD, 1);
+    default: return event(CS_EV_NONE, 0, 0, 0);
+    }
+}
+
+/* ------------------------------------------------------------- modes ---- */
+
+const char *cs_mode_hint(const cs_model *m)
+{
+    return m != NULL ? cs_protocol_of(m->family)->mode_hint : NULL;
+}
+
+int cs_other_mode(const cs_model *m, int status, int d1, int d2)
+{
+    const cs_protocol *p = m != NULL ? cs_protocol_of(m->family) : NULL;
+    return p != NULL && p->other_mode != NULL ? p->other_mode(status, d1, d2) : 0;
 }
 
 /* ------------------------------------------------------------ output ---- */
@@ -310,4 +419,13 @@ size_t cs_pad_light(const cs_model *m, int pad, int r, int g, int b, uint8_t *bu
         return 0;
     }
     return p->pad_light(m, pad, clamp7(r), clamp7(g), clamp7(b), buf, cap);
+}
+
+size_t cs_button_light(const cs_model *m, int button, int r, int g, int b, uint8_t *buf, size_t cap)
+{
+    const cs_protocol *p = cs_protocol_of(m->family);
+    if (p->button_light == NULL) {
+        return 0;
+    }
+    return p->button_light(m, button, clamp7(r), clamp7(g), clamp7(b), buf, cap);
 }

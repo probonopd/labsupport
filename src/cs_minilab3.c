@@ -20,6 +20,16 @@ static const cs_control controls[] = {
     {0xB0, 0, 116, 2, CS_EV_KNOB, 6, 0},
     {0xB0, 0, 14, 2, CS_EV_FADER, 0, 0},
     {0xB0, 0, 30, 2, CS_EV_FADER, 2, 0},
+    /* Shift is only a modifier on the device; swallowed so it is never played. */
+    {0xB0, 0, 27, 1, CS_EV_SWALLOWED, 0, 0},
+    /* Shift + Pads 4-8, measured on a unit in the DAW program: CCs on the
+     * controls port, not Mackie Control or HUI on the MCU/HUI cable as the
+     * firmware suggested (nothing at all arrives there). */
+    {0xB0, 0, 105, 1, CS_EV_BUTTON, CS_BTN_LOOP, 0},
+    {0xB0, 0, 106, 1, CS_EV_BUTTON, CS_BTN_STOP, 0},
+    {0xB0, 0, 107, 1, CS_EV_BUTTON, CS_BTN_PLAY, 0},
+    {0xB0, 0, 108, 1, CS_EV_BUTTON, CS_BTN_RECORD, 0},
+    {0xB0, 0, 109, 1, CS_EV_BUTTON, CS_BTN_TAP, 0},
 };
 
 /* The device takes about 30 characters a line. */
@@ -114,10 +124,58 @@ static size_t pad_light(const cs_model *m, int pad, int r, int g, int b, uint8_t
     return cs_out_end(&o);
 }
 
+/* The lamps of Shift + Pads 4-8: loop 0x57, stop 0x58, play 0x59, record 0x5A,
+ * tap 0x5B, set with the same message as a pad. */
+static size_t button_light(const cs_model *m, int button, int r, int g, int b, uint8_t *buf, size_t cap)
+{
+    cs_out o;
+    int id;
+    (void)m;
+    switch (button) {
+    case CS_BTN_LOOP: id = 0x57; break;
+    case CS_BTN_STOP: id = 0x58; break;
+    case CS_BTN_PLAY: id = 0x59; break;
+    case CS_BTN_RECORD: id = 0x5A; break;
+    case CS_BTN_TAP: id = 0x5B; break;
+    default: return 0;
+    }
+    cs_out_init(&o, buf, cap);
+    command(&o, 0x02, 0x02, 0x16);
+    cs_out_byte(&o, id);
+    cs_out_byte(&o, r);
+    cs_out_byte(&o, g);
+    cs_out_byte(&o, b);
+    cs_out_byte(&o, 0xF7);
+    return cs_out_end(&o);
+}
+
+/* The controls of the Arturia mode, which the User programs inherit by default
+ * (knobs, faders, main encoder and its click). None of them is a DAW mode
+ * control, so one of these messages shows that the device is not in DAW mode. */
+static int other_mode(int status, int d1, int d2)
+{
+    static const uint8_t arturia_ccs[] = {74, 71, 76, 77, 93, 18, 19, 16, 82, 83, 85, 17, 112, 113, 114, 115};
+    (void)d2;
+    if ((status & 0xF0) != 0xB0 || (status & 0x0F) != 0) {
+        return 0;
+    }
+    for (size_t i = 0; i < sizeof arturia_ccs; i++) {
+        if (arturia_ccs[i] == d1) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 const cs_protocol cs_proto_minilab3 = {
     controls, sizeof controls / sizeof controls[0], CS_ENC_OFFSET_BURST,
-    /* MIDI, DIN THRU, MCU/HUI, ALV: the controls and the display on the first */
-    {"midi", "dinthru", "mcu/hui", "alv"},
+    /* MIDI, DIN THRU, MCU/HUI, ALV: the controls and the display on the first.
+     * ALSA, with no jack names from the unit, calls them "Minilab3 MIDI 1" to 4. */
+    {"midi|midi1", "dinthru|midi2", "mcu/hui|midi3", "alv|midi4"},
     {CS_ROLE_KEYS | CS_ROLE_CONTROLS | CS_ROLE_DISPLAY, 0, 0, 0},
     connect, disconnect, text, value, pad_light,
+    0, 0,
+    "Press Shift + Pad 3 until the display says DAW (the device cycles Arturia, DAW and User; "
+    "the computer cannot switch it).",
+    other_mode, button_light,
 };

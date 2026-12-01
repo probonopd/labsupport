@@ -24,6 +24,15 @@ final class MiniLab3Protocol extends Protocol {
         new Control(Control.CC, 0, 116, 2, Event.Kind.KNOB, 6),
         new Control(Control.CC, 0, 14, 2, Event.Kind.FADER, 0),
         new Control(Control.CC, 0, 30, 2, Event.Kind.FADER, 2),
+        // Shift is only a modifier on the device; swallowed so it is never played.
+        new Control(Control.CC, 0, 27, 1, Event.Kind.SWALLOWED, 0),
+        // Shift + Pads 4-8, measured on a unit in the DAW program: CCs on the controls port, not Mackie Control or HUI
+        // on the MCU/HUI cable as the firmware suggested (nothing at all arrives there).
+        new Control(Control.CC, 0, 105, 1, Event.Kind.BUTTON, Button.LOOP.code()),
+        new Control(Control.CC, 0, 106, 1, Event.Kind.BUTTON, Button.STOP.code()),
+        new Control(Control.CC, 0, 107, 1, Event.Kind.BUTTON, Button.PLAY.code()),
+        new Control(Control.CC, 0, 108, 1, Event.Kind.BUTTON, Button.RECORD.code()),
+        new Control(Control.CC, 0, 109, 1, Event.Kind.BUTTON, Button.TAP.code()),
     };
 
     @Override
@@ -36,10 +45,10 @@ final class MiniLab3Protocol extends Protocol {
         return Encoding.OFFSET_BURST;
     }
 
-    /** MIDI, DIN THRU, MCU/HUI, ALV: the controls and the display on the first */
+    /** MIDI, DIN THRU, MCU/HUI, ALV: the controls and the display on the first; ALSA numbers them "Minilab3 MIDI 1" to 4 */
     @Override
     String[] portSuffixes() {
-        return new String[] {"midi", "dinthru", "mcu/hui", "alv"};
+        return new String[] {"midi|midi1", "dinthru|midi2", "mcu/hui|midi3", "alv|midi4"};
     }
 
     @Override

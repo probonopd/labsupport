@@ -51,6 +51,15 @@ typedef struct cs_protocol {
     size_t (*text)(const cs_model *m, const char *l1, const char *l2, uint8_t *buf, size_t cap);
     size_t (*value)(const cs_model *m, cs_bar bar, int v, const char *l1, const char *l2, uint8_t *buf, size_t cap);
     size_t (*pad_light)(const cs_model *m, int pad, int r, int g, int b, uint8_t *buf, size_t cap);
+    /* Bit I set: port I (cable I) carries transport buttons only, see cs_transport_port. */
+    unsigned transport_ports;
+    /* The transport buttons send MIDI Machine Control system exclusive on the controls port. */
+    int mmc;
+    /* cs_mode_hint, and the test behind cs_other_mode (NULL: no way to tell). */
+    const char *mode_hint;
+    int (*other_mode)(int status, int d1, int d2);
+    /* The lamp of a transport button (a cs_button), NULL when the device has none to write. */
+    size_t (*button_light)(const cs_model *m, int button, int r, int g, int b, uint8_t *buf, size_t cap);
 } cs_protocol;
 
 const cs_protocol *cs_protocol_of(cs_family f);

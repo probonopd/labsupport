@@ -173,6 +173,54 @@ int main(int argc, char **argv)
             if (strcmp(got, want) != 0) {
                 fail(lineno, want, got);
             }
+        } else if (strcmp(op, "transport") == 0) {
+            char got[8];
+            snprintf(got, sizeof got, "%d", cs_transport_port(m, tok[1]));
+            checks++;
+            if (strcmp(got, tok[2]) != 0) {
+                fail(lineno, tok[2], got);
+            }
+        } else if (strcmp(op, "tdecode") == 0) {
+            cs_event e = cs_decode_transport(&dec, (int)strtol(tok[1], NULL, 16), (int)strtol(tok[2], NULL, 16),
+                                             (int)strtol(tok[3], NULL, 16));
+            char got[64], want[64];
+            snprintf(got, sizeof got, "%s %d %d %d", kind_name(e.kind), e.index, e.value, e.delta);
+            snprintf(want, sizeof want, "%s %s %s %s", tok[arrow + 1], tok[arrow + 2], tok[arrow + 3], tok[arrow + 4]);
+            checks++;
+            if (strcmp(got, want) != 0) {
+                fail(lineno, want, got);
+            }
+        } else if (strcmp(op, "mmc") == 0) {
+            uint8_t msg[32];
+            int len = 0;
+            for (int i = 1; i < arrow && len < (int)sizeof msg; i++) {
+                msg[len++] = (uint8_t)strtol(tok[i], NULL, 16);
+            }
+            cs_event e = cs_decode_mmc(m, msg, (size_t)len);
+            char got[64], want[64];
+            snprintf(got, sizeof got, "%s %d %d %d", kind_name(e.kind), e.index, e.value, e.delta);
+            snprintf(want, sizeof want, "%s %s %s %s", tok[arrow + 1], tok[arrow + 2], tok[arrow + 3], tok[arrow + 4]);
+            checks++;
+            if (strcmp(got, want) != 0) {
+                fail(lineno, want, got);
+            }
+        } else if (strcmp(op, "othermode") == 0) {
+            char got[8];
+            snprintf(got, sizeof got, "%d", cs_other_mode(m, (int)strtol(tok[1], NULL, 16),
+                                                          (int)strtol(tok[2], NULL, 16), (int)strtol(tok[3], NULL, 16)));
+            checks++;
+            if (strcmp(got, tok[arrow + 1]) != 0) {
+                fail(lineno, tok[arrow + 1], got);
+            }
+        } else if (strcmp(op, "hint") == 0) {
+            const char *h = cs_mode_hint(m);
+            checks++;
+            if (strcmp(h != NULL ? h : "none", tok[arrow + 1]) != 0) {
+                fail(lineno, tok[arrow + 1], h != NULL ? h : "none");
+            }
+        } else if (strcmp(op, "button") == 0) {
+            expect_bytes(lineno, tok, n, arrow, buf,
+                         cs_button_light(m, atoi(tok[1]), atoi(tok[2]), atoi(tok[3]), atoi(tok[4]), buf, sizeof buf));
         } else if (strcmp(op, "connect") == 0) {
             expect_bytes(lineno, tok, n, arrow, buf, cs_connect(m, buf, sizeof buf));
         } else if (strcmp(op, "disconnect") == 0) {

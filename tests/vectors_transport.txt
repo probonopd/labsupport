@@ -1,0 +1,85 @@
+# Test vectors for the transport, MMC and mode additions of labsupport. Read by the
+# C test only (the Java twin does not have them yet). Extra operations on top of the
+# ones of vectors.txt:
+#
+#   transport <port name> 0|1          cs_transport_port for the selected model
+#   tdecode <status> <d1> <d2> -> <kind> <index> <value> <delta>   cs_decode_transport
+#   mmc <hex bytes> -> <kind> <index> <value> <delta>              cs_decode_mmc
+#   othermode <status> <d1> <d2> -> 0|1                            cs_other_mode
+#   hint -> "<text>"|none                                          cs_mode_hint
+#   button <cs_button> <r> <g> <b> -> <bytes>                      cs_button_light
+#
+# BTN indexes: PLAY 25, STOP 26, RECORD 27, LOOP 28, REWIND 29, FORWARD 30, TAP 33
+# (see cs_button). No Arturia model is known to send Mackie Control or HUI
+# transport: a real MiniLab 3 sends nothing on its MCU/HUI port, so the tdecode
+# lines test the protocol decoder only.
+
+model "Minilab3"
+transport "Minilab3 MIDI" 0
+transport "Minilab3 MIDI 1" 0
+transport "Minilab3 MCU/HUI" 0
+transport "Minilab3 MIDI 3" 0
+transport "Minilab3 DIN THRU" 0
+transport "Minilab3 ALV" 0
+transport "KeyLab 61 mk3 MIDI" 0
+tdecode 90 5E 7F -> button 25 1 0
+tdecode 90 5E 00 -> button 25 0 0
+tdecode 80 5E 40 -> button 25 0 0
+tdecode 90 5D 7F -> button 26 1 0
+tdecode 90 5F 7F -> button 27 1 0
+tdecode 90 56 7F -> button 28 1 0
+tdecode 90 5B 7F -> button 29 1 0
+tdecode 90 5C 7F -> button 30 1 0
+tdecode 90 24 7F -> none 0 0 0
+tdecode 99 5E 7F -> none 0 0 0
+tdecode B0 0F 0E -> swallowed 0 14 0
+tdecode B0 2F 44 -> button 25 1 0
+tdecode B0 0F 0E -> swallowed 0 14 0
+tdecode B0 2F 04 -> button 25 0 0
+tdecode B0 0F 0E -> swallowed 0 14 0
+tdecode B0 2F 43 -> button 26 1 0
+tdecode B0 0F 0E -> swallowed 0 14 0
+tdecode B0 2F 45 -> button 27 1 0
+tdecode B0 0F 0F -> swallowed 0 15 0
+tdecode B0 2F 43 -> button 28 1 0
+tdecode B0 0F 0A -> swallowed 0 10 0
+tdecode B0 2F 41 -> swallowed 0 65 0
+tdecode E0 00 40 -> none 0 0 0
+button 25 0 127 0 -> F0 00 20 6B 7F 42 02 02 16 59 00 7F 00 F7
+button 26 127 127 127 -> F0 00 20 6B 7F 42 02 02 16 58 7F 7F 7F F7
+button 27 200 0 0 -> F0 00 20 6B 7F 42 02 02 16 5A 7F 00 00 F7
+button 28 0 0 127 -> F0 00 20 6B 7F 42 02 02 16 57 00 00 7F F7
+button 33 0 0 127 -> F0 00 20 6B 7F 42 02 02 16 5B 00 00 7F F7
+button 29 0 0 127 -> none
+othermode B0 72 40 -> 1
+othermode B0 4A 40 -> 1
+othermode B0 52 40 -> 1
+othermode B0 1C 41 -> 0
+othermode B0 56 40 -> 0
+othermode B0 01 40 -> 0
+othermode 99 24 40 -> 0
+hint -> "Press Shift + Pad 3 until the display says DAW (the device cycles Arturia, DAW and User; the computer cannot switch it)."
+
+model "KeyLab 61"
+button 25 0 127 0 -> none
+mmc F0 7F 7F 06 02 F7 -> button 25 1 0
+mmc F0 7F 7F 06 03 F7 -> button 25 1 0
+mmc F0 7F 7F 06 01 F7 -> button 26 1 0
+mmc F0 7F 7F 06 06 F7 -> button 27 1 0
+mmc F0 7F 7F 06 05 F7 -> button 29 1 0
+mmc F0 7F 7F 06 04 F7 -> button 30 1 0
+mmc F0 7F 7F 06 0B F7 -> none 0 0 0
+mmc F0 7F 7F 01 02 F7 -> none 0 0 0
+mmc F0 7F 7F 06 02 -> none 0 0 0
+hint -> none
+othermode B0 72 40 -> 0
+
+model "KeyLab mkII 61"
+mmc F0 7F 7F 06 02 F7 -> none 0 0 0
+hint -> "Keep the unit in Analog Lab mode; press the Analog Lab button if it was left."
+
+model "Arturia KeyLab Essential 61"
+hint -> "Keep the default Analog Lab map of the unit."
+
+model "KeyLab 61 mk3"
+hint -> "If the display does not change, choose the DAW program with the Prog button."

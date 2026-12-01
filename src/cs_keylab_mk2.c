@@ -131,4 +131,5 @@ const cs_protocol cs_proto_keylab_mk2 = {
     {"midi|midi1", "daw|midi2", NULL, NULL},
     {CS_ROLE_KEYS | CS_ROLE_CONTROLS | CS_ROLE_DISPLAY, 0, 0, 0},
     NULL, NULL, text, NULL, pad_light,
+    0, 0, "Keep the unit in Analog Lab mode; press the Analog Lab button if it was left.", NULL, NULL,
 };

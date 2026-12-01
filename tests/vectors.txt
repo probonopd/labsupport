@@ -35,6 +35,10 @@ port "MiniLab 3" keys+controls+display
 port "Minilab3 DIN THRU" none
 port "Minilab3 MCU/HUI" none
 port "Minilab3 ALV" none
+port "Minilab3 MIDI 1" keys+controls+display
+port "Minilab3 MIDI 2" none
+port "Minilab3 MIDI 3" none
+port "Minilab3 MIDI 4" none
 port "KeyStep 37" none
 cable 0 keys+controls+display
 cable 3 none
@@ -74,6 +78,18 @@ decode 550 B0 56 10 -> knob 0 16 0
 decode 560 B0 6F 20 -> knob 5 32 0
 decode 570 B0 75 7F -> knob 7 127 0
 decode 580 B0 0E 05 -> fader 0 5 0
+# Shift and Shift + Pads 4-8 as a real unit sends them in the DAW program
+# (BTN codes: PLAY 25, STOP 26, RECORD 27, LOOP 28, TAP 33).
+decode 600 B0 1B 7F -> swallowed 0 127 0
+decode 610 B0 69 7F -> button 28 1 0
+decode 620 B0 69 00 -> button 28 0 0
+decode 630 B0 6A 7F -> button 26 1 0
+decode 640 B0 6B 7F -> button 25 1 0
+decode 650 B0 6B 00 -> button 25 0 0
+decode 660 B0 6C 7F -> button 27 1 0
+decode 670 B0 6D 4A -> button 33 1 0
+decode 680 B0 6D 00 -> button 33 0 0
+decode 690 B0 1B 00 -> swallowed 0 0 0
 decode 590 B0 1F 06 -> fader 3 6 0
 decode 600 B1 0E 05 -> none 0 0 0
 decode 610 B0 01 40 -> none 0 0 0

@@ -30,6 +30,21 @@ License: BSD-2-Clause, so that other applications can use it too.
 Each `src/cs_<family>.c` explains in its header why its mode was chosen, what
 its sources are and what is left out.
 
+## Transport, modes (C only so far)
+
+* The MiniLab 3's Shift + Pads 4-8 (loop, stop, play, record, tap) are
+  ordinary BUTTON events of the controls port: in the DAW program a unit sends
+  them as CC 105-109 there (measured), and nothing on its "MCU/HUI" port.
+* `cs_transport_port` / `cs_decode_transport`: Mackie Control and HUI
+  transport on a port of its own; no supported model is known to use it.
+* `cs_decode_mmc`: the first generation KeyLab sends its transport buttons as
+  MIDI Machine Control system exclusive on the controls port.
+* `cs_mode_hint` and `cs_other_mode`: what the user must do for the device to
+  be in the mode the library drives, and a test that spots a message of another
+  mode (MiniLab 3 in Arturia mode), so an application can say what is wrong
+  instead of staying silent. These have no Java twin yet; their vectors are in
+  `tests/vectors_transport.txt`.
+
 ## Design
 
 * C99 (`include/labsupport.h`, `src/`): no allocation, no I/O, no clock. The
@@ -142,7 +157,7 @@ timestamp and returns an event of a `kind`:
 Relative knobs and encoders send steps around 64 (binary offset); the decoder
 reports the signed step in `delta`. The timestamp lets the decoder scale fast
 turns of the main encoder. Buttons are identified by purpose (PREV, NEXT,
-CATEGORY, PRESET, PART1..3, SOFT1..8, SELECT1..9, transport, BACK, OK), so an
+CATEGORY, PRESET, PART1..3, SOFT1..8, SELECT1..9, transport, BACK, OK, TAP), so an
 application need not know which device has which.
 
 ## Port roles

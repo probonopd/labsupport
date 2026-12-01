@@ -26,8 +26,9 @@ liblabsupport.a: $(OBJ)
 obj/test_labsupport: tests/test_labsupport.c liblabsupport.a
 	$(CC) $(CFLAGS) $< liblabsupport.a -o $@
 
-test: obj/test_labsupport $(JSRC) tests/LabSupportTest.java
+test: obj/test_labsupport $(JSRC) tests/LabSupportTest.java tests/vectors_transport.txt
 	obj/test_labsupport tests/vectors.txt
+	obj/test_labsupport tests/vectors_transport.txt
 	@mkdir -p obj/java
 	$(JAVAC) -Xlint:all,-path -Werror -encoding UTF-8 -d obj/java $(JSRC) tests/LabSupportTest.java
 	$(JAVA) -cp obj/java io.github.probonopd.labsupport.LabSupportTest tests/vectors.txt
